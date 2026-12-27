@@ -369,8 +369,10 @@ jobs:
             bash -euo pipefail -c '
               ldd --version
               # The OpenSSL Configure script (a common transitive dependency) needs
-              # Perl modules the manylinux images do not ship.
-              yum install -y -q perl-core gnupg2 zstd
+              # Perl modules the manylinux images do not ship. zstd is absent from
+              # CentOS 7 aarch64 vault repos, while Python zstandard is installed below.
+              yum install -y -q perl-core gnupg2
+              yum install -y -q zstd || true
               "$PYTHON" -m pip install --root-user-action=ignore "conan==${{ env.CONAN_VERSION }}" zstandard "cmake==3.31.10" "ninja==1.11.1.4"
               export PATH="/opt/python/cp312-cp312/bin:$PATH"
               conan --version
