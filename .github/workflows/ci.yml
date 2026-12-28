@@ -19,19 +19,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Set up uv
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
         with:
           python-version: ${{ matrix.python }}
-
-      - name: Install checkers
-        run: pip install --quiet "basedpyright==1.38.1" pytest pyyaml
+          enable-cache: true
+          cache-dependency-glob: ".github/workflows/ci.yml"
 
       # The build path is typed Python on purpose: a shell array expansion
       # under `set -u` breaks on the macOS runners' bash 3.2 and no test in
       # this repository can see that (forge runs 41853818603 / 41853869396).
       # basedpyright is the gate that keeps those values typed.
       - name: basedpyright
-        run: basedpyright scripts/
+        run: uv run --no-project --python "${{ matrix.python }}" --with "basedpyright==1.38.1" --with pyyaml basedpyright scripts/ --threads
 
       - name: pytest
-        run: python -m pytest -q tests/
+        run: uv run --no-project --python "${{ matrix.python }}" --with pytest --with pyyaml pytest -q tests/
