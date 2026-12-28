@@ -1,5 +1,9 @@
 {
   "include": [
+    "scripts",
+    "tests"
+  ],
+  "extraPaths": [
     "scripts"
   ],
   "exclude": [

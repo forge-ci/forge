@@ -7,11 +7,17 @@ unchanged trees skip in < 1s while warm lint runs stay well under 120s.
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import _env  # noqa: E402
+from _env import EnvKey  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_FILE = ROOT / ".cache" / "soldr-lint-fp.json"
@@ -35,7 +41,7 @@ def _fp_mark(zccache: str, ok: bool) -> None:
 
 
 def main(argv: list[str]) -> int:
-    use_cache = "--no-cache" not in argv and not os.environ.get("CI")
+    use_cache = "--no-cache" not in argv and not _env.flag(EnvKey.CI)
     zccache = shutil.which("zccache") if use_cache else None
     if zccache is not None:
         fp_rc = _fp_check(zccache)

@@ -23,14 +23,35 @@ Environment contract (unchanged):
 
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
-MUSL = "musl"
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import _env  # noqa: E402
+from _env import EnvKey  # noqa: E402
+
 EXPORT_SCRIPT = Path("forge/scripts/export_conan_package.py")
+
+
+class Libc(Enum):
+    NONE = ""
+    GLIBC = "glibc"
+    MUSL = "musl"
+
+    @classmethod
+    def parse(cls, value: str) -> Libc:
+        normalized = value.strip().lower()
+        for member in cls:
+            if member.value == normalized:
+                return member
+        raise SystemExit(f"conan_build: unsupported FORGE_LIBC={value!r}")
 
 
 @dataclass(frozen=True)
@@ -43,32 +64,26 @@ class BuildConfig:
     build_type: str
     conan_os: str
     conan_arch: str
-    libc: str = ""
+    libc: Libc = Libc.NONE
     host_triplet: str = ""
     mingw: bool = False
     in_container: bool = False
     options: tuple[str, ...] = ()
 
     @classmethod
-    def from_env(cls, env: dict[str, str]) -> BuildConfig:
-        def required(key: str) -> str:
-            value = env.get(key, "")
-            if not value:
-                raise SystemExit(f"conan_build: {key} must be set")
-            return value
-
+    def from_env(cls, env: Mapping[str, str]) -> BuildConfig:
         return cls(
-            name=required("FORGE_NAME"),
-            version=required("FORGE_VERSION"),
-            recipe_path=required("FORGE_RECIPE_PATH"),
-            build_type=required("FORGE_BUILD_TYPE"),
-            conan_os=required("FORGE_CONAN_OS"),
-            conan_arch=required("FORGE_CONAN_ARCH"),
-            libc=env.get("FORGE_LIBC", ""),
-            host_triplet=env.get("FORGE_HOST_TRIPLET", ""),
-            mingw=env.get("FORGE_MINGW", "") == "true",
-            in_container=env.get("FORGE_IN_CONTAINER", "") == "true",
-            options=tuple(env.get("FORGE_CONAN_OPTIONS", "").split()),
+            name=_env.get_required(EnvKey.FORGE_NAME, context="conan_build", env=env),
+            version=_env.get_required(EnvKey.FORGE_VERSION, context="conan_build", env=env),
+            recipe_path=_env.get_required(EnvKey.FORGE_RECIPE_PATH, context="conan_build", env=env),
+            build_type=_env.get_required(EnvKey.FORGE_BUILD_TYPE, context="conan_build", env=env),
+            conan_os=_env.get_required(EnvKey.FORGE_CONAN_OS, context="conan_build", env=env),
+            conan_arch=_env.get_required(EnvKey.FORGE_CONAN_ARCH, context="conan_build", env=env),
+            libc=Libc.parse(_env.get_str_or(EnvKey.FORGE_LIBC, env=env)),
+            host_triplet=_env.get_str_or(EnvKey.FORGE_HOST_TRIPLET, env=env),
+            mingw=_env.flag(EnvKey.FORGE_MINGW, env=env),
+            in_container=_env.flag(EnvKey.FORGE_IN_CONTAINER, env=env),
+            options=tuple(_env.get_str_or(EnvKey.FORGE_CONAN_OPTIONS, env=env).split()),
         )
 
     def extra_args(self) -> list[str]:
@@ -77,7 +92,7 @@ class BuildConfig:
         args: list[str] = []
         for option in self.options:
             args.extend(["-o", option])
-        if self.libc == MUSL:
+        if self.libc is Libc.MUSL:
             args.extend(["-c", "tools.build:compiler_executables={'c':'musl-gcc'}"])
             args.extend(["-c", f"tools.gnu:host_triplet={self.host_triplet}"])
         if self.mingw:
@@ -180,8 +195,8 @@ def export_package(config: BuildConfig) -> None:
     )
 
 
-def main(env: dict[str, str] | None = None) -> int:
-    config = BuildConfig.from_env(dict(os.environ if env is None else env))
+def main(env: Mapping[str, str] | None = None) -> int:
+    config = BuildConfig.from_env(_env.snapshot() if env is None else env)
     run(["conan", "profile", "detect", "--force"])
     build(config)
     export_package(config)

@@ -7,12 +7,23 @@ import argparse
 import hashlib
 import io
 import json
-import os
+import shutil
+import sys
 import tarfile
 import urllib.request
+from collections.abc import Mapping
+from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path, PurePosixPath
 
 import zstandard
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import _env  # noqa: E402
+from _env import EnvKey  # noqa: E402
 
 VERSION = "15.3.0posix-14.0.0-msvcrt-r1"
 SHAPE = "windows-x64-gnu"
@@ -24,6 +35,35 @@ ASSET_URL = (
 )
 
 
+class _CatalogueKey(Enum):
+    ENTRIES = "entries"
+    URL = "url"
+    SHA256 = "sha256"
+
+
+@dataclass(frozen=True)
+class CatalogueEntry:
+    url: str
+    sha256: str
+
+
+def _parse_catalogue(raw: object) -> tuple[CatalogueEntry, ...]:
+    if not isinstance(raw, Mapping):
+        return ()
+    raw_entries = raw.get(_CatalogueKey.ENTRIES.value)
+    if not isinstance(raw_entries, list):
+        return ()
+    parsed: list[CatalogueEntry] = []
+    for item in raw_entries:
+        if not isinstance(item, Mapping):
+            continue
+        url = item.get(_CatalogueKey.URL.value)
+        sha256 = item.get(_CatalogueKey.SHA256.value)
+        if isinstance(url, str) and isinstance(sha256, str):
+            parsed.append(CatalogueEntry(url=url, sha256=sha256))
+    return tuple(parsed)
+
+
 def fetch(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "forge-mingw-installer"})
     with urllib.request.urlopen(req, timeout=600) as resp:
@@ -31,10 +71,9 @@ def fetch(url: str) -> bytes:
 
 
 def catalogue_sha256() -> str:
-    catalogue = json.loads(fetch(CATALOGUE_URL))
-    for entry in catalogue.get("entries", []):
-        if entry.get("url") == ASSET_URL:
-            return entry["sha256"]
+    for entry in _parse_catalogue(json.loads(fetch(CATALOGUE_URL))):
+        if entry.url == ASSET_URL:
+            return entry.sha256
     raise SystemExit(f"catalogue does not contain {ASSET_URL}")
 
 
@@ -70,8 +109,8 @@ def append_line(path: str | None, line: str) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--target-dir", type=Path, required=True)
-    parser.add_argument("--github-env", default=os.environ.get("GITHUB_ENV"))
-    parser.add_argument("--github-path", default=os.environ.get("GITHUB_PATH"))
+    parser.add_argument("--github-env", default=_env.get_str(EnvKey.GITHUB_ENV))
+    parser.add_argument("--github-path", default=_env.get_str(EnvKey.GITHUB_PATH))
     args = parser.parse_args()
 
     expected = catalogue_sha256()
@@ -87,8 +126,6 @@ def main() -> int:
     gcc = bin_dir / "gcc.exe"
     if not complete.is_file() or not gcc.is_file():
         if install_root.exists():
-            import shutil
-
             shutil.rmtree(install_root)
         extract_tar_zst(blob, install_root)
         complete.write_text(actual + "\n", encoding="utf-8")
@@ -96,18 +133,18 @@ def main() -> int:
     if not gcc.is_file():
         raise SystemExit(f"managed MinGW bundle did not provide {gcc}")
 
-    tools = {
-        "CC": gcc,
-        "CXX": bin_dir / "g++.exe",
-        "AR": bin_dir / "ar.exe",
-        "RANLIB": bin_dir / "ranlib.exe",
-        "WINDRES": bin_dir / "windres.exe",
-        "CMAKE_C_COMPILER": gcc,
-        "CMAKE_CXX_COMPILER": bin_dir / "g++.exe",
-    }
+    tool_exports: list[tuple[str, Path]] = [
+        ("CC", gcc),
+        ("CXX", bin_dir / "g++.exe"),
+        ("AR", bin_dir / "ar.exe"),
+        ("RANLIB", bin_dir / "ranlib.exe"),
+        ("WINDRES", bin_dir / "windres.exe"),
+        ("CMAKE_C_COMPILER", gcc),
+        ("CMAKE_CXX_COMPILER", bin_dir / "g++.exe"),
+    ]
     make_program = bin_dir / "mingw32-make.exe"
     if make_program.is_file():
-        tools["CMAKE_MAKE_PROGRAM"] = make_program
+        tool_exports.append(("CMAKE_MAKE_PROGRAM", make_program))
 
     # Emit forward-slash paths. These env vars (AR/CC/CXX/...) are consumed by
     # recipe builds that run under msys2 bash (autotools/libtool), where a
@@ -123,7 +160,7 @@ def main() -> int:
     append_line(args.github_env, f"MINGW_W64_GCC_BIN={_posix(bin_dir)}")
     append_line(args.github_env, f"FORGE_TARGET_TRIPLE={TARGET}")
     append_line(args.github_env, "CMAKE_GENERATOR=MinGW Makefiles")
-    for key, value in tools.items():
+    for key, value in tool_exports:
         append_line(args.github_env, f"{key}={_posix(value)}")
 
     print(f"installed {TOOL} {VERSION} for {TARGET} at {package_root}")
