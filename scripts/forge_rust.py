@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Explicit Rust fetch/build state machine used by forge-rust.yml."""
+
 from __future__ import annotations
 
 import argparse
@@ -22,9 +23,7 @@ STATES = (
 )
 
 
-def run(
-    args: list[str], *, cwd: Path | None = None
-) -> subprocess.CompletedProcess[str]:
+def run(args: list[str], *, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(args, cwd=cwd, check=False, text=True, capture_output=True)
 
 
@@ -63,11 +62,7 @@ def main() -> int:
         help="captured `rustc --version` output; must match --rust-toolchain",
     )
     args = parser.parse_args()
-    if (
-        args.version.lower() in {"latest", "*"}
-        or not args.source_ref
-        or len(args.binary.strip()) == 0
-    ):
+    if args.version.lower() in {"latest", "*"} or not args.source_ref or len(args.binary.strip()) == 0:
         raise SystemExit("exact version, immutable source ref, and binary are required")
     toolchain = None
     rustc_version = None
@@ -76,13 +71,9 @@ def main() -> int:
     if args.rust_toolchain is not None:
         toolchain = require_exact(args.rust_toolchain)
         if args.rustc_version_file is not None:
-            rustc_version = verify_rustc_version(
-                args.rustc_version_file.read_text(encoding="utf-8"), toolchain
-            )
+            rustc_version = verify_rustc_version(args.rustc_version_file.read_text(encoding="utf-8"), toolchain)
     managed_path = Path(__file__).resolve().parents[1] / "rust-tools.json"
-    managed = json.loads(managed_path.read_text(encoding="utf-8"))["tools"].get(
-        args.tool
-    )
+    managed = json.loads(managed_path.read_text(encoding="utf-8"))["tools"].get(args.tool)
     if managed is not None:
         actual = {
             "version": args.version,
@@ -94,13 +85,8 @@ def main() -> int:
             if field == "smoke_args":
                 continue
             if actual.get(field) != expected:
-                raise SystemExit(
-                    f"managed {args.tool} {field}={actual.get(field)!r}, "
-                    f"expected {expected!r}"
-                )
-    binary_name = args.binary + (
-        ".exe" if args.target.endswith("-windows-msvc") else ""
-    )
+                raise SystemExit(f"managed {args.tool} {field}={actual.get(field)!r}, expected {expected!r}")
+    binary_name = args.binary + (".exe" if args.target.endswith("-windows-msvc") else "")
     binary_path = args.output / binary_name
     if not binary_path.is_file():
         raise SystemExit(f"built binary is missing: {binary_path}")
@@ -128,9 +114,7 @@ def main() -> int:
     if rustc_version is not None:
         manifest["rustc_version"] = rustc_version
     args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "manifest.json").write_text(
-        json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8"
-    )
+    (args.output / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(manifest, sort_keys=True))
     return 0
 

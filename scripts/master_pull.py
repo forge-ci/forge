@@ -12,7 +12,6 @@ import subprocess
 import tarfile
 from pathlib import Path
 
-
 # Linux -gnu lanes build inside a digest-pinned manylinux container so the
 # package links against that image's glibc, not the runner's (README: "Linux
 # glibc floor: 2.17, always"). 2.17 is the default and the rule; 2.28 is the
@@ -31,67 +30,94 @@ LINUX_CONTAINERS = {
 
 
 PLATFORMS = [
-    ("WINDOWS_X64", {
-        "platform": "windows-x64",
-        "runner": "windows-2022",
-        "conan_os": "Windows",
-        "conan_arch": "x86_64",
-    }),
-    ("WINDOWS_X64_GNU", {
-        "platform": "windows-x64-gnu",
-        "runner": "windows-2022",
-        "conan_os": "Windows",
-        "conan_arch": "x86_64",
-        "mingw": True,
-    }),
-    ("WINDOWS_ARM64", {
-        "platform": "windows-arm64",
-        "runner": "windows-11-arm",
-        "conan_os": "Windows",
-        "conan_arch": "armv8",
-    }),
-    ("LINUX_X64", {
-        "platform": "linux-x64",
-        "runner": "ubuntu-24.04",
-        "conan_os": "Linux",
-        "conan_arch": "x86_64",
-        "libc": "glibc",
-    }),
-    ("LINUX_ARM64", {
-        "platform": "linux-arm64",
-        "runner": "ubuntu-24.04-arm",
-        "conan_os": "Linux",
-        "conan_arch": "armv8",
-        "libc": "glibc",
-    }),
-    ("LINUX_X64_MUSL", {
-        "platform": "linux-x64-musl",
-        "runner": "ubuntu-24.04",
-        "conan_os": "Linux",
-        "conan_arch": "x86_64",
-        "libc": "musl",
-        "host_triplet": "x86_64-linux-musl",
-    }),
-    ("LINUX_ARM64_MUSL", {
-        "platform": "linux-arm64-musl",
-        "runner": "ubuntu-24.04-arm",
-        "conan_os": "Linux",
-        "conan_arch": "armv8",
-        "libc": "musl",
-        "host_triplet": "aarch64-linux-musl",
-    }),
-    ("MACOS_X64", {
-        "platform": "macos-x64",
-        "runner": "macos-15-intel",
-        "conan_os": "Macos",
-        "conan_arch": "x86_64",
-    }),
-    ("MACOS_ARM64", {
-        "platform": "macos-arm64",
-        "runner": "macos-15",
-        "conan_os": "Macos",
-        "conan_arch": "armv8",
-    }),
+    (
+        "WINDOWS_X64",
+        {
+            "platform": "windows-x64",
+            "runner": "windows-2022",
+            "conan_os": "Windows",
+            "conan_arch": "x86_64",
+        },
+    ),
+    (
+        "WINDOWS_X64_GNU",
+        {
+            "platform": "windows-x64-gnu",
+            "runner": "windows-2022",
+            "conan_os": "Windows",
+            "conan_arch": "x86_64",
+            "mingw": True,
+        },
+    ),
+    (
+        "WINDOWS_ARM64",
+        {
+            "platform": "windows-arm64",
+            "runner": "windows-11-arm",
+            "conan_os": "Windows",
+            "conan_arch": "armv8",
+        },
+    ),
+    (
+        "LINUX_X64",
+        {
+            "platform": "linux-x64",
+            "runner": "ubuntu-24.04",
+            "conan_os": "Linux",
+            "conan_arch": "x86_64",
+            "libc": "glibc",
+        },
+    ),
+    (
+        "LINUX_ARM64",
+        {
+            "platform": "linux-arm64",
+            "runner": "ubuntu-24.04-arm",
+            "conan_os": "Linux",
+            "conan_arch": "armv8",
+            "libc": "glibc",
+        },
+    ),
+    (
+        "LINUX_X64_MUSL",
+        {
+            "platform": "linux-x64-musl",
+            "runner": "ubuntu-24.04",
+            "conan_os": "Linux",
+            "conan_arch": "x86_64",
+            "libc": "musl",
+            "host_triplet": "x86_64-linux-musl",
+        },
+    ),
+    (
+        "LINUX_ARM64_MUSL",
+        {
+            "platform": "linux-arm64-musl",
+            "runner": "ubuntu-24.04-arm",
+            "conan_os": "Linux",
+            "conan_arch": "armv8",
+            "libc": "musl",
+            "host_triplet": "aarch64-linux-musl",
+        },
+    ),
+    (
+        "MACOS_X64",
+        {
+            "platform": "macos-x64",
+            "runner": "macos-15-intel",
+            "conan_os": "Macos",
+            "conan_arch": "x86_64",
+        },
+    ),
+    (
+        "MACOS_ARM64",
+        {
+            "platform": "macos-arm64",
+            "runner": "macos-15",
+            "conan_os": "Macos",
+            "conan_arch": "armv8",
+        },
+    ),
 ]
 
 
@@ -102,9 +128,7 @@ def enabled(name: str) -> bool:
 def glibc_floor(value: str | None) -> str:
     floor = (value or "").strip() or DEFAULT_GLIBC_FLOOR
     if floor not in LINUX_CONTAINERS:
-        raise SystemExit(
-            f"glibc_floor must be one of {sorted(LINUX_CONTAINERS)}, got {floor!r}"
-        )
+        raise SystemExit(f"glibc_floor must be one of {sorted(LINUX_CONTAINERS)}, got {floor!r}")
     return floor
 
 
@@ -142,14 +166,16 @@ def select_recipe(name: str, recipe_path: str, config: dict, selection: str = "p
         abi = "-musl" if config.get("libc") == "musl" else "-gnu"
     elif config.get("mingw"):
         abi = "-gnu"
-    selected = f"{name[:suffix.start()]}-{os_name}-{arch}{abi}"
+    selected = f"{name[: suffix.start()]}-{os_name}-{arch}{abi}"
     path = Path(recipe_path)
     if path.name != name:
         raise SystemExit(f"Platform recipe {name!r} requires a same-named recipe directory: {path}")
     path = path.with_name(selected)
     if not (path / "conanfile.py").is_file():
-        raise SystemExit(f"{config['platform']}: missing platform recipe {path}/conanfile.py; "
-                         "provide the matching recipe variant for this enabled lane")
+        raise SystemExit(
+            f"{config['platform']}: missing platform recipe {path}/conanfile.py; "
+            "provide the matching recipe variant for this enabled lane"
+        )
     return {"recipe_name": selected, "recipe_path": str(path)}
 
 
@@ -187,8 +213,14 @@ def main() -> None:
         default=os.environ.get("CONAN_OPTIONS", ""),
         help="whitespace-separated Conan options, each passed as -o",
     )
-    parser.add_argument("--macos-arm64-runner", default=os.environ.get("MACOS_ARM64_RUNNER", "macos-15"), choices=("macos-15", "macos-26"))
-    parser.add_argument("--recipe-selection", default=os.environ.get("RECIPE_SELECTION", "platform"), choices=("platform", "exact"))
+    parser.add_argument(
+        "--macos-arm64-runner",
+        default=os.environ.get("MACOS_ARM64_RUNNER", "macos-15"),
+        choices=("macos-15", "macos-26"),
+    )
+    parser.add_argument(
+        "--recipe-selection", default=os.environ.get("RECIPE_SELECTION", "platform"), choices=("platform", "exact")
+    )
     args = parser.parse_args()
     if args.macos_arm64_runner not in ("macos-15", "macos-26"):
         parser.error("macos_arm64_runner must be macos-15 or macos-26")
@@ -229,30 +261,37 @@ def main() -> None:
         env["CONAN_HOME"] = str(conan_home.resolve())
 
         run(["conan", "profile", "detect", "--force"], env=env)
-        run([
-            "conan",
-            "export",
-            config["recipe_path"],
-            "--name",
-            config["recipe_name"],
-            "--version",
-            args.version,
-        ], env=env)
+        run(
+            [
+                "conan",
+                "export",
+                config["recipe_path"],
+                "--name",
+                config["recipe_name"],
+                "--version",
+                args.version,
+            ],
+            env=env,
+        )
 
-        install = run([
-            "conan",
-            "install",
-            "--requires",
-            f"{config['recipe_name']}/{args.version}",
-            "-s",
-            f"os={config['conan_os']}",
-            "-s",
-            f"arch={config['conan_arch']}",
-            "-s",
-            f"build_type={args.build_type}",
-            "--build=never",
-            *option_args,
-        ], env=env, check=False)
+        install = run(
+            [
+                "conan",
+                "install",
+                "--requires",
+                f"{config['recipe_name']}/{args.version}",
+                "-s",
+                f"os={config['conan_os']}",
+                "-s",
+                f"arch={config['conan_arch']}",
+                "-s",
+                f"build_type={args.build_type}",
+                "--build=never",
+                *option_args,
+            ],
+            env=env,
+            check=False,
+        )
 
         if install.returncode != 0:
             print(f"{platform}: no prebuilt package available; delegating to worker")
@@ -260,16 +299,19 @@ def main() -> None:
             continue
 
         package_output = artifact_root / platform / "package"
-        run([
-            "python",
-            "forge/scripts/export_conan_package.py",
-            "--name",
-            config["recipe_name"],
-            "--version",
-            args.version,
-            "--output",
-            str(package_output),
-        ], env=env)
+        run(
+            [
+                "python",
+                "forge/scripts/export_conan_package.py",
+                "--name",
+                config["recipe_name"],
+                "--version",
+                args.version,
+                "--output",
+                str(package_output),
+            ],
+            env=env,
+        )
 
         archive_path = artifact_root / f"forge-{config['recipe_name']}-{args.version}-{platform}.tar.gz"
         tar_directory(package_output.parent, archive_path)

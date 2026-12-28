@@ -5,6 +5,7 @@ Most tools answer ``--version``. Some do not: cargo-binstall's ``--version``
 is its version-requirement option and needs a value, so it is smoked with
 ``-V``. Per-tool overrides live in ``rust-tools.json`` as ``smoke_args``.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -18,9 +19,7 @@ MANAGED_PATH = Path(__file__).resolve().parents[1] / "rust-tools.json"
 def smoke_args(tool: str, managed_path: Path = MANAGED_PATH) -> list[str]:
     tools = json.loads(managed_path.read_text(encoding="utf-8"))["tools"]
     args = (tools.get(tool) or {}).get("smoke_args", list(DEFAULT_SMOKE_ARGS))
-    if not isinstance(args, list) or not args or not all(
-        isinstance(item, str) and item for item in args
-    ):
+    if not isinstance(args, list) or not args or not all(isinstance(item, str) and item for item in args):
         raise SystemExit(f"{tool} smoke_args must be a non-empty list of strings")
     return args
 

@@ -45,14 +45,22 @@ def test_workflow_default_matches_script_and_never_floats():
 def _argv(tmp_path, *extra):
     return [
         "forge_rust.py",
-        "--tool", "cargo-nextest",
-        "--version", "0.9.140",
-        "--binary", "cargo-nextest",
-        "--target", "x86_64-unknown-linux-musl",
-        "--platform", "linux-x64-musl",
-        "--source-repo", "nextest-rs/nextest",
-        "--source-ref", "a9fef2964e34f64ed4fceeee7c0c3559ce560920",
-        "--output", str(tmp_path),
+        "--tool",
+        "cargo-nextest",
+        "--version",
+        "0.9.140",
+        "--binary",
+        "cargo-nextest",
+        "--target",
+        "x86_64-unknown-linux-musl",
+        "--platform",
+        "linux-x64-musl",
+        "--source-repo",
+        "nextest-rs/nextest",
+        "--source-ref",
+        "a9fef2964e34f64ed4fceeee7c0c3559ce560920",
+        "--output",
+        str(tmp_path),
         *extra,
     ]
 
@@ -62,7 +70,8 @@ def test_manifest_records_compiler(tmp_path, monkeypatch):
     version_file = tmp_path / "rustc-version.txt"
     version_file.write_text("rustc 1.98.1 (abcdef012 2026-09-01)\n")
     monkeypatch.setattr(
-        sys, "argv",
+        sys,
+        "argv",
         _argv(tmp_path, "--rust-toolchain", "1.98.1", "--rustc-version-file", str(version_file)),
     )
     assert forge_rust.main() == 0
@@ -76,7 +85,8 @@ def test_manifest_refuses_mismatched_compiler(tmp_path, monkeypatch):
     version_file = tmp_path / "rustc-version.txt"
     version_file.write_text("rustc 1.97.1 (abcdef012 2026-08-01)\n")
     monkeypatch.setattr(
-        sys, "argv",
+        sys,
+        "argv",
         _argv(tmp_path, "--rust-toolchain", "1.98.1", "--rustc-version-file", str(version_file)),
     )
     with pytest.raises(SystemExit, match="expected rustc 1.98.1"):
@@ -94,13 +104,29 @@ def test_smoke_args_default_and_binstall_override():
 
 def test_binstall_manifest_records_its_smoke_command(tmp_path, monkeypatch):
     (tmp_path / "cargo-binstall").write_bytes(b"binary")
-    monkeypatch.setattr(sys, "argv", [
-        "forge_rust.py", "--tool", "cargo-binstall", "--version", "1.20.1",
-        "--binary", "cargo-binstall", "--target", "x86_64-unknown-linux-musl",
-        "--platform", "linux-x64-musl", "--source-repo", "cargo-bins/cargo-binstall",
-        "--source-ref", "732870f031d2fb36309d0deaf36abcc704a7be65",
-        "--output", str(tmp_path),
-    ])
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "forge_rust.py",
+            "--tool",
+            "cargo-binstall",
+            "--version",
+            "1.20.1",
+            "--binary",
+            "cargo-binstall",
+            "--target",
+            "x86_64-unknown-linux-musl",
+            "--platform",
+            "linux-x64-musl",
+            "--source-repo",
+            "cargo-bins/cargo-binstall",
+            "--source-ref",
+            "732870f031d2fb36309d0deaf36abcc704a7be65",
+            "--output",
+            str(tmp_path),
+        ],
+    )
     assert forge_rust.main() == 0
     manifest = json.loads((tmp_path / "manifest.json").read_text())
     assert manifest["smoke"]["command"] == "cargo-binstall -V"

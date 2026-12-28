@@ -8,7 +8,8 @@ import pytest
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import glibc_floor
-from master_pull import DEFAULT_GLIBC_FLOOR, LINUX_CONTAINERS, PLATFORMS, glibc_floor as select_floor, worker_row
+from master_pull import DEFAULT_GLIBC_FLOOR, LINUX_CONTAINERS, PLATFORMS, worker_row
+from master_pull import glibc_floor as select_floor
 
 DIGEST = re.compile(r"^quay\.io/pypa/manylinux[0-9_]+_(x86_64|aarch64)@sha256:[0-9a-f]{64}$")
 

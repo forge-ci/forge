@@ -1,6 +1,6 @@
-from pathlib import Path
 import shutil
 import tarfile
+from pathlib import Path
 
 from conan import ConanFile
 from conan.errors import ConanInvalidConfiguration
@@ -183,7 +183,9 @@ class PythonAbi310Conan(ConanFile):
             target_name = str((Path(member.name).parent / member.linkname).as_posix())
             target = members_by_name.get(target_name)
             if target is None:
-                raise ConanInvalidConfiguration(f"Archive symlink target is missing: {member.name} -> {member.linkname}")
+                raise ConanInvalidConfiguration(
+                    f"Archive symlink target is missing: {member.name} -> {member.linkname}"
+                )
             self._extract_file(archive, target, member_path)
             return
         if member.isfile():

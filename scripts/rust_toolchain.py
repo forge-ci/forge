@@ -12,6 +12,7 @@ binaries from different compilers. Only exact ``X.Y.Z`` releases are accepted.
 ``.github/workflows/forge-rust.yml`` (a test keeps the two in lockstep) and
 tracks the toolchain pinned by zackees/soldr's ``rust-toolchain.toml``.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -56,11 +57,7 @@ def main() -> int:
     args = parser.parse_args()
     toolchain = require_exact(args.toolchain)
     if args.command == "verify":
-        print(
-            verify_rustc_version(
-                args.rustc_version_file.read_text(encoding="utf-8"), toolchain
-            )
-        )
+        print(verify_rustc_version(args.rustc_version_file.read_text(encoding="utf-8"), toolchain))
     else:
         print(toolchain)
     return 0

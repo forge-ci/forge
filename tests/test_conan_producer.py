@@ -1,8 +1,9 @@
 """Regression coverage for producer routing and argument plumbing."""
+
 import importlib.util
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -14,24 +15,26 @@ spec.loader.exec_module(producer)
 
 @pytest.mark.parametrize("source", ["libuuid-darwin-x64", "libuuid-darwin-arm64"])
 def test_routes_actual_sibling_per_lane(tmp_path, source):
-    targets = ["libuuid-linux-x64-gnu", "libuuid-linux-arm64-gnu",
-               "libuuid-darwin-x64", "libuuid-darwin-arm64"]
+    targets = ["libuuid-linux-x64-gnu", "libuuid-linux-arm64-gnu", "libuuid-darwin-x64", "libuuid-darwin-arm64"]
     for target in targets:
         directory = tmp_path / target
         directory.mkdir()
         (directory / "conanfile.py").touch()
-    configs = [row for _, row in producer.PLATFORMS if row["conan_os"] != "Windows"
-               and row.get("libc") != "musl"]
+    configs = [row for _, row in producer.PLATFORMS if row["conan_os"] != "Windows" and row.get("libc") != "musl"]
     for config, target in zip(configs, targets):
         assert producer.select_recipe(source, str(tmp_path / source), config) == {
-            "recipe_name": target, "recipe_path": str(tmp_path / target)}
+            "recipe_name": target,
+            "recipe_path": str(tmp_path / target),
+        }
     with pytest.raises(SystemExit, match="missing platform recipe"):
         producer.select_recipe(source, str(tmp_path / source), producer.PLATFORMS[0][1])
 
 
 def test_generic_recipe_keeps_path():
     assert producer.select_recipe("hello", "examples/hello", producer.PLATFORMS[0][1]) == {
-        "recipe_name": "hello", "recipe_path": "examples/hello"}
+        "recipe_name": "hello",
+        "recipe_path": "examples/hello",
+    }
 
 
 @pytest.mark.parametrize("options", ["", "hello/*:shared=True hello/*:fPIC=False"])
@@ -49,16 +52,23 @@ def test_python_builder_preserves_arguments(monkeypatch, options, pull_fails):
         return not pull_fails
 
     monkeypatch.setattr(builder, "probe", probe)
-    builder.main({"FORGE_NAME": "hello", "FORGE_VERSION": "0.1.0",
-                  "FORGE_RECIPE_PATH": "examples/hello", "FORGE_BUILD_TYPE": "Release",
-                  "FORGE_CONAN_OS": "Macos", "FORGE_CONAN_ARCH": "armv8",
-                  "FORGE_CONAN_OPTIONS": options})
+    builder.main(
+        {
+            "FORGE_NAME": "hello",
+            "FORGE_VERSION": "0.1.0",
+            "FORGE_RECIPE_PATH": "examples/hello",
+            "FORGE_BUILD_TYPE": "Release",
+            "FORGE_CONAN_OS": "Macos",
+            "FORGE_CONAN_ARCH": "armv8",
+            "FORGE_CONAN_OPTIONS": options,
+        }
+    )
     conan_calls = [call[1:] for call in calls if call[0] == "conan"]
     assert [call[0] for call in conan_calls] == ["profile", "export", "install"] + (["create"] if pull_fails else [])
     expected = [arg for opt in options.split() for arg in ("-o", opt)]
-    assert conan_calls[2][conan_calls[2].index("--build=never") + 1:] == expected
+    assert conan_calls[2][conan_calls[2].index("--build=never") + 1 :] == expected
     if pull_fails:
-        assert conan_calls[3][conan_calls[3].index("--build=missing") + 1:] == expected
+        assert conan_calls[3][conan_calls[3].index("--build=missing") + 1 :] == expected
 
 
 def test_linux_worker_matrix_uses_selected_recipe(tmp_path, monkeypatch, capsys):
@@ -72,13 +82,25 @@ def test_linux_worker_matrix_uses_selected_recipe(tmp_path, monkeypatch, capsys)
     for flag, _ in producer.PLATFORMS:
         monkeypatch.setenv(flag, "true" if flag == "LINUX_X64" else "false")
     monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
-    monkeypatch.setattr(sys, "argv", ["master_pull.py", "--name", source.name,
-                                    "--version", "2.41.6", "--recipe-path", str(source),
-                                    "--build-type", "Release"])
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "master_pull.py",
+            "--name",
+            source.name,
+            "--version",
+            "2.41.6",
+            "--recipe-path",
+            str(source),
+            "--build-type",
+            "Release",
+        ],
+    )
     monkeypatch.setattr(producer, "run", lambda *a, **kw: pytest.fail("Linux must run in worker"))
     producer.main()
     line = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("matrix="))
-    row, = json.loads(line.removeprefix("matrix="))["include"]
+    (row,) = json.loads(line.removeprefix("matrix="))["include"]
     assert row["recipe_name"] == target.name
     assert row["recipe_path"] == str(target)
     assert row["conan_os"] == "Linux"

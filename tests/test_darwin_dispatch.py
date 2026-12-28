@@ -1,4 +1,5 @@
 """A Linux producer can package Darwin output without recipe relabeling."""
+
 import importlib.util
 from pathlib import Path
 
@@ -27,7 +28,8 @@ def test_exact_recipe_selection_preserves_cross_producer(tmp_path, name):
     (path / "conanfile.py").touch()
     linux = next(row for _, row in producer.PLATFORMS if row["platform"] == "linux-x64")
     assert producer.select_recipe(name, str(path), linux, selection="exact") == {
-        "recipe_name": name, "recipe_path": str(path),
+        "recipe_name": name,
+        "recipe_path": str(path),
     }
     with pytest.raises(SystemExit, match="missing"):
         producer.select_recipe(name, str(path / "absent"), linux, selection="exact")
@@ -42,5 +44,5 @@ def test_workflow_forwards_new_planning_inputs():
 
 
 def test_floor_worker_installs_pinned_source_build_tools():
-    text = (ROOT / '.github/workflows/forge-conan.yml').read_text()
+    text = (ROOT / ".github/workflows/forge-conan.yml").read_text()
     assert '"cmake==3.31.10" "ninja==1.11.1.4"' in text

@@ -16,11 +16,7 @@ def run_json(args: list[str]) -> dict:
 
 
 def first_package_ref(data: dict, recipe_ref: str) -> str:
-    packages = (
-        data.get("Local Cache", {})
-        .get(recipe_ref, {})
-        .get("revisions", {})
-    )
+    packages = data.get("Local Cache", {}).get(recipe_ref, {}).get("revisions", {})
     for recipe_revision_id, recipe_revision in packages.items():
         package_entries = recipe_revision.get("packages", {})
         for package_id, package_data in package_entries.items():

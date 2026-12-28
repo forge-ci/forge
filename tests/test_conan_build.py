@@ -57,9 +57,7 @@ def test_conan_options_become_dash_o_pairs() -> None:
 
 
 def test_musl_and_mingw_lanes_add_their_compiler_settings() -> None:
-    musl = conan_build.BuildConfig.from_env(
-        dict(BASE_ENV, FORGE_LIBC="musl", FORGE_HOST_TRIPLET="aarch64-linux-musl")
-    )
+    musl = conan_build.BuildConfig.from_env(dict(BASE_ENV, FORGE_LIBC="musl", FORGE_HOST_TRIPLET="aarch64-linux-musl"))
     assert "-c" in musl.extra_args()
     assert "tools.gnu:host_triplet=aarch64-linux-musl" in musl.extra_args()
 
