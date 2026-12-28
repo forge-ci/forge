@@ -20,7 +20,8 @@ select = ["E4", "E7", "E9", "F", "I"]
 "tests/test_rust_toolchain.py" = ["E402"]
 
 [tool.basedpyright]
-include = ["scripts"]
+include = ["scripts", "tests"]
+extraPaths = ["scripts"]
 exclude = ["**/__pycache__", "**/.venv", ".cache"]
 typeCheckingMode = "basic"
 pythonVersion = "3.12"
