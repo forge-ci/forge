@@ -19,7 +19,7 @@ select = ["E4", "E7", "E9", "F", "I"]
 "tests/test_conan_glibc_floor.py" = ["E402"]
 "tests/test_rust_toolchain.py" = ["E402"]
 
-[tool.basedpyright]
+[tool.pyrighter]
 include = ["scripts", "tests"]
 extraPaths = ["scripts"]
 exclude = ["**/__pycache__", "**/.venv", ".cache"]

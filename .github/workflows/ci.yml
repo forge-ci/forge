@@ -32,9 +32,12 @@ jobs:
       # The build path is typed Python on purpose: a shell array expansion
       # under `set -u` breaks on the macOS runners' bash 3.2 and no test in
       # this repository can see that (forge runs 41853818603 / 41853869396).
-      # `soldr lint python --check` runs ruff format, ruff check, and basedpyright.
-      - name: Lint (soldr lint)
-        run: soldr lint python --check
+      # `soldr lint python --check` runs ruff format and ruff check; pyrighter
+      # v0.3.0 runs type checking with the locked baseline.
+      - name: Lint (soldr lint + pyrighter)
+        run: |
+          soldr lint python --check --only "python: ruff format" --only "python: ruff check"
+          uv run --no-project --python "${{ matrix.python }}" --with https://github.com/forge-ci/pyrighter/releases/download/v0.3.0/pyrighter-0.3.0-py3-none-any.whl --with pyyaml --with pytest pyrighter --baselinemode lock --threads
 
       - name: pytest
         run: uv run --no-project --python "${{ matrix.python }}" --with pytest --with pyyaml pytest -q tests/
