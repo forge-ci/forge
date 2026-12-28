@@ -1,0 +1,324 @@
+{
+    "files": {
+        "./scripts/conan_build.py": [
+            {
+                "code": "reportSysPathMutation",
+                "range": {
+                    "startColumn": 4,
+                    "endColumn": 36,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 15,
+                    "endColumn": 27,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./scripts/export_conan_package.py": [
+            {
+                "code": "reportTupleRecord",
+                "range": {
+                    "startColumn": 34,
+                    "endColumn": 64,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 26,
+                    "endColumn": 35,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportUntypedDeserializer",
+                "range": {
+                    "startColumn": 21,
+                    "endColumn": 46,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./scripts/forge_rust.py": [
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 4,
+                    "endColumn": 34,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 4,
+                    "endColumn": 39,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 4,
+                    "endColumn": 40,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 4,
+                    "endColumn": 37,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportStringlyTypedField",
+                "range": {
+                    "startColumn": 4,
+                    "endColumn": 21,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 15,
+                    "endColumn": 45,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 15,
+                    "endColumn": 50,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 15,
+                    "endColumn": 51,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 11,
+                    "endColumn": 44,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./scripts/install_soldr_mingw.py": [
+            {
+                "code": "reportMissingImports",
+                "range": {
+                    "startColumn": 7,
+                    "endColumn": 16,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportSysPathMutation",
+                "range": {
+                    "startColumn": 4,
+                    "endColumn": 36,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportUntypedDeserializer",
+                "range": {
+                    "startColumn": 34,
+                    "endColumn": 66,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportTupleRecord",
+                "range": {
+                    "startColumn": 18,
+                    "endColumn": 40,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./scripts/lint.py": [
+            {
+                "code": "reportSysPathMutation",
+                "range": {
+                    "startColumn": 4,
+                    "endColumn": 36,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./scripts/master_pull.py": [
+            {
+                "code": "reportSysPathMutation",
+                "range": {
+                    "startColumn": 4,
+                    "endColumn": 36,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 22,
+                    "endColumn": 44,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportDictRecord",
+                "range": {
+                    "startColumn": 18,
+                    "endColumn": 56,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportDictRecord",
+                "range": {
+                    "startColumn": 32,
+                    "endColumn": 53,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportTupleRecord",
+                "range": {
+                    "startColumn": 17,
+                    "endColumn": 45,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 25,
+                    "endColumn": 44,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 27,
+                    "endColumn": 48,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 36,
+                    "endColumn": 51,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 11,
+                    "endColumn": 41,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 13,
+                    "endColumn": 32,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 38,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./scripts/rust_smoke.py": [
+            {
+                "code": "reportUntypedDeserializer",
+                "range": {
+                    "startColumn": 18,
+                    "endColumn": 70,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 24,
+                    "endColumn": 49,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 30,
+                    "endColumn": 60,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 28,
+                    "endColumn": 39,
+                    "lineCount": 1
+                }
+            }
+        ],
+        "./scripts/rust_tool_resolver.py": [
+            {
+                "code": "reportDictRecord",
+                "range": {
+                    "startColumn": 12,
+                    "endColumn": 18,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportEnumValueLeakage",
+                "range": {
+                    "startColumn": 21,
+                    "endColumn": 30,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportUntypedDeserializer",
+                "range": {
+                    "startColumn": 31,
+                    "endColumn": 58,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportUntypedDeserializer",
+                "range": {
+                    "startColumn": 31,
+                    "endColumn": 46,
+                    "lineCount": 1
+                }
+            }
+        ]
+    }
+}
