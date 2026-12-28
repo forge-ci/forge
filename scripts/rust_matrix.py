@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Canonical native Rust producer matrix used by Forge and its tests."""
+
 from __future__ import annotations
 
 import argparse
@@ -98,9 +99,7 @@ ROWS = (
 
 
 def matrix(enabled: set[str] | None = None) -> list[dict[str, str]]:
-    selected = [
-        dict(row) for row in ROWS if enabled is None or row["platform"] in enabled
-    ]
+    selected = [dict(row) for row in ROWS if enabled is None or row["platform"] in enabled]
     if not selected:
         raise ValueError("at least one Rust platform must be enabled")
     # Every row carries the key so `${{ matrix.container }}` is always defined;

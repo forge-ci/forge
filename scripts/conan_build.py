@@ -93,9 +93,7 @@ class BuildConfig:
             args.extend(["-c", cflags])
             # Statically link the MinGW runtime so the executables are
             # self-contained (no libgcc_s / libstdc++-6 / libwinpthread-1).
-            args.extend(
-                ["-c", "tools.build:exelinkflags=['-static','-static-libgcc','-static-libstdc++']"]
-            )
+            args.extend(["-c", "tools.build:exelinkflags=['-static','-static-libgcc','-static-libstdc++']"])
         if self.in_container:
             # The floor image is root and disposable: let recipes that need
             # system packages install them with yum/dnf.

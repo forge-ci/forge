@@ -14,15 +14,13 @@ from pathlib import Path, PurePosixPath
 
 import zstandard
 
-
 VERSION = "15.3.0posix-14.0.0-msvcrt-r1"
 SHAPE = "windows-x64-gnu"
 TOOL = "mingw-w64-gcc"
 TARGET = "x86_64-pc-windows-gnu"
 CATALOGUE_URL = "https://zackees.github.io/soldr-toolchain/catalogue.v1.json"
 ASSET_URL = (
-    "https://media.githubusercontent.com/media/zackees/soldr-toolchain/assets/"
-    f"{TOOL}/{VERSION}/{SHAPE}/bundle.tar.zst"
+    f"https://media.githubusercontent.com/media/zackees/soldr-toolchain/assets/{TOOL}/{VERSION}/{SHAPE}/bundle.tar.zst"
 )
 
 

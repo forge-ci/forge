@@ -5,25 +5,28 @@ Only the standard library is used so this module can bootstrap cargo-binstall
 itself. URL fallback is permitted only for URLs carrying the same digest;
 checksum failures are terminal.
 """
+
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
-import shutil
 import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
 
+
 def _get(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})
     with urllib.request.urlopen(request, timeout=120) as response:
         return response.read()
 
+
 def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
 
 def resolve(index_url: str, tool: str, version: str, platform: str) -> dict:
     index = json.loads(_get(index_url))
@@ -52,10 +55,17 @@ def resolve(index_url: str, tool: str, version: str, platform: str) -> dict:
     for url in urls:
         if urlparse(url).scheme != "https":
             raise ValueError(f"catalogue URL is not HTTPS: {url}")
-    return {"tool": tool, "version": version, "platform": platform,
-            "filename": row.get("filename") or Path(urlparse(urls[0]).path).name,
-            "urls": urls, "sha256": digest, "size_bytes": row.get("size_bytes"),
-            "source": release.get("source")}
+    return {
+        "tool": tool,
+        "version": version,
+        "platform": platform,
+        "filename": row.get("filename") or Path(urlparse(urls[0]).path).name,
+        "urls": urls,
+        "sha256": digest,
+        "size_bytes": row.get("size_bytes"),
+        "source": release.get("source"),
+    }
+
 
 def fetch(metadata: dict, output: Path) -> Path:
     expected = metadata["sha256"]
@@ -76,6 +86,7 @@ def fetch(metadata: dict, output: Path) -> Path:
                 last = exc
         raise RuntimeError(f"all same-digest URLs failed: {last}")
 
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--index-url", required=True)
@@ -87,6 +98,7 @@ def main() -> int:
     result = resolve(args.index_url, args.tool, args.version, args.platform)
     print(json.dumps(result, sort_keys=True) if args.json else result["urls"][0])
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
