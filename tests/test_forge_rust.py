@@ -1,12 +1,9 @@
 import hashlib
 import json
 import sys
-from pathlib import Path
 
-import pytest
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 import forge_rust
+import pytest
 
 
 def test_manifest_records_ingest_contract(tmp_path, monkeypatch):

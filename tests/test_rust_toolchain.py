@@ -3,12 +3,11 @@ import re
 import sys
 from pathlib import Path
 
+import forge_rust
 import pytest
+import rust_toolchain
 
 ROOT = Path(__file__).parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-import forge_rust
-import rust_toolchain
 
 WORKFLOW = ROOT / ".github" / "workflows" / "forge-rust.yml"
 
