@@ -41,9 +41,6 @@ def _fp_mark(zccache: str, ok: bool) -> None:
     subprocess.run([zccache, "fp", "--cache-file", str(CACHE_FILE), verb], cwd=ROOT, timeout=30, check=False)
 
 
-PYRIGHTER_WHEEL = "https://github.com/forge-ci/pyrighter/releases/download/v0.4.0/pyrighter-0.4.0-py3-none-any.whl"
-
-
 def main(argv: list[str]) -> int:
     use_cache = "--no-cache" not in argv and not _env.flag(EnvKey.CI)
     zccache = shutil.which("zccache") if use_cache else None
@@ -55,38 +52,9 @@ def main(argv: list[str]) -> int:
         if fp_rc != 0:
             zccache = None
 
-    cmd = [
-        "soldr",
-        "lint",
-        "python",
-        "--check",
-        "--only",
-        "python: ruff format",
-        "--only",
-        "python: ruff check",
-    ]
+    cmd = ["soldr", "lint", "python", "--check"]
     print(f"$ {shlex.join(cmd)}", flush=True)
     rc = subprocess.run(cmd, cwd=ROOT, timeout=120, check=False).returncode
-    if rc == 0:
-        pyrighter_cmd = [
-            "uv",
-            "run",
-            "--no-project",
-            "--python",
-            "3.12",
-            "--with",
-            PYRIGHTER_WHEEL,
-            "--with",
-            "pyyaml",
-            "--with",
-            "pytest",
-            "pyrighter",
-            "--baselinemode",
-            "lock",
-            "--threads",
-        ]
-        print(f"$ {shlex.join(pyrighter_cmd)}", flush=True)
-        rc = subprocess.run(pyrighter_cmd, cwd=ROOT, timeout=120, check=False).returncode
     if zccache is not None:
         _fp_mark(zccache, rc == 0)
     return rc

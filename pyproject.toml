@@ -31,3 +31,6 @@ reportUnknownVariableType = false
 reportUnknownArgumentType = false
 reportImplicitRelativeImport = false
 reportMissingImports = "warning"
+
+[tool.soldr.lint.pyrighter]
+with = ["pyyaml", "pytest"]
