@@ -4,14 +4,12 @@ from __future__ import annotations
 
 import ast
 import json
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+import _env
+from _env import EnvKey
 
-import _env  # noqa: E402
-from _env import EnvKey  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 _RAW_ENV_ATTRS = frozenset({"environ", "environb", "getenv", "getenvb", "putenv", "unsetenv"})
 

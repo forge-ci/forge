@@ -7,6 +7,7 @@ unchanged trees skip in < 1s while warm lint runs stay well under 120s.
 
 from __future__ import annotations
 
+import shlex
 import shutil
 import subprocess
 import sys
@@ -40,7 +41,7 @@ def _fp_mark(zccache: str, ok: bool) -> None:
     subprocess.run([zccache, "fp", "--cache-file", str(CACHE_FILE), verb], cwd=ROOT, timeout=30, check=False)
 
 
-PYRIGHTER_WHEEL = "https://github.com/forge-ci/pyrighter/releases/download/v0.3.0/pyrighter-0.3.0-py3-none-any.whl"
+PYRIGHTER_WHEEL = "https://github.com/forge-ci/pyrighter/releases/download/v0.4.0/pyrighter-0.4.0-py3-none-any.whl"
 
 
 def main(argv: list[str]) -> int:
@@ -64,7 +65,7 @@ def main(argv: list[str]) -> int:
         "--only",
         "python: ruff check",
     ]
-    print(f"$ {' '.join(cmd)}", flush=True)
+    print(f"$ {shlex.join(cmd)}", flush=True)
     rc = subprocess.run(cmd, cwd=ROOT, timeout=120, check=False).returncode
     if rc == 0:
         pyrighter_cmd = [
@@ -84,7 +85,7 @@ def main(argv: list[str]) -> int:
             "lock",
             "--threads",
         ]
-        print(f"$ {' '.join(pyrighter_cmd)}", flush=True)
+        print(f"$ {shlex.join(pyrighter_cmd)}", flush=True)
         rc = subprocess.run(pyrighter_cmd, cwd=ROOT, timeout=120, check=False).returncode
     if zccache is not None:
         _fp_mark(zccache, rc == 0)

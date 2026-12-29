@@ -1,9 +1,5 @@
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 from rust_matrix import GLIBC_FLOOR, ROWS, RustLibc, matrix
 
 

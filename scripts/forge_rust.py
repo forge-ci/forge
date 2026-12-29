@@ -103,7 +103,15 @@ class RustBuildManifest:
 
 
 def run(args: list[str], *, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(args, cwd=cwd, check=False, text=True, capture_output=True)
+    return subprocess.run(
+        args,
+        cwd=cwd,
+        check=False,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        capture_output=True,
+    )
 
 
 def choose_mode(*, catalogue: bool, accelerator: bool, direct: bool) -> str:

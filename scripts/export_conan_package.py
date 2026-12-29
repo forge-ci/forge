@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import shutil
 import subprocess
 from collections.abc import Mapping
@@ -68,10 +69,10 @@ def _field(value: object, key: _ConanListField) -> object:
 
 
 def run_json(args: list[str]) -> object:
-    result = subprocess.run(args, check=True, text=True, capture_output=True)
+    result = subprocess.run(args, check=True, text=True, encoding="utf-8", errors="replace", capture_output=True)
     parsed: object = json.loads(result.stdout)
     if not isinstance(parsed, Mapping):
-        raise RuntimeError(f"Expected JSON object from {' '.join(args)}")
+        raise RuntimeError(f"Expected JSON object from {shlex.join(args)}")
     return parsed
 
 
@@ -109,6 +110,8 @@ def main() -> None:
             ["conan", "cache", "path", package_ref],
             check=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             capture_output=True,
         ).stdout.strip()
     )

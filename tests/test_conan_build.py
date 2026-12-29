@@ -9,13 +9,10 @@ produce a bundle. There is no shell left in this path to regress.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
+import conan_build
 import pytest
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
-import conan_build  # noqa: E402  (path shim, matching the other tests here)
 
 REPO = Path(__file__).parents[1]
 

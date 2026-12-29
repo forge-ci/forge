@@ -48,6 +48,8 @@ def measure(root: Path, readelf: str = "readelf") -> dict[Path, str | None]:
             check=True,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         floors[path] = floor_from_readelf(result.stdout)
     return floors

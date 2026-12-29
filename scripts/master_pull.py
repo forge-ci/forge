@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -328,8 +329,8 @@ def select_recipe(
 
 
 def run(args: list[str], *, env: dict[str, str], check: bool = True) -> subprocess.CompletedProcess[str]:
-    print("+ " + " ".join(args), flush=True)
-    return subprocess.run(args, check=check, text=True, env=env)
+    print("+ " + shlex.join(args), flush=True)
+    return subprocess.run(args, check=check, text=True, encoding="utf-8", errors="replace", env=env)
 
 
 def tar_directory(source: Path, destination: Path) -> None:

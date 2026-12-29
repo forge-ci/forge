@@ -1,9 +1,6 @@
 import hashlib
 import json
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 import rust_tool_resolver
 
 
