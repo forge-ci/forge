@@ -48,13 +48,13 @@ def _raise_walk_error(error: OSError) -> None:
 
 def parse_custom_discovery(path: Path) -> bool:
     # Custom includes can select arbitrary extensions, exclude can re-enable
-    # generated trees and extend can refer to config outside the checkout.
+    # generated trees, and extend or src can refer outside the checkout.
     try:
         with path.open("rb") as stream:
             config = tomllib.load(stream)
         if path.name == "pyproject.toml":
             config = config.get("tool", {}).get("ruff", {})
-        return bool({"include", "extend-include", "exclude", "extend"} & config.keys())
+        return bool({"include", "extend-include", "exclude", "extend", "src"} & config.keys())
     except (ValueError, AttributeError):
         return True
 
@@ -74,10 +74,18 @@ def _fingerprint() -> str | None:
     # Ruff walks untracked files too. Hash contents, including nested config,
     # ignore rules, notebooks and stubs, even on same-size/mtime rewrites.
     for directory, dirs, files in os.walk(ROOT, onerror=_raise_walk_error):
-        dirs[:] = sorted(set(dirs) - {".git", "__pycache__", ".ruff_cache", ".pytest_cache", ".venv"})
         root = Path(directory)
-        if any((root / name).is_symlink() for name in dirs):
-            return None
+        # I001 uses directory existence under the project and src roots to
+        # classify first-party imports, even for empty or ignored directories.
+        dirs.sort()
+        for name in dirs:
+            path = root / name
+            if path.is_symlink():
+                return None
+            digest.update(b"D" + os.fsencode(path.relative_to(ROOT)) + b"\0")
+        dirs[:] = [
+            name for name in dirs if name not in {".git", "__pycache__", ".ruff_cache", ".pytest_cache", ".venv"}
+        ]
         for name in sorted(files):
             path = root / name
             if path.is_symlink():
@@ -89,7 +97,8 @@ def _fingerprint() -> str | None:
                 ".ignore",
                 ".git",
             }:
-                digest.update(os.fsencode(path.relative_to(ROOT)) + b"\0" + hashlib.sha256(path.read_bytes()).digest())
+                digest.update(b"F" + os.fsencode(path.relative_to(ROOT)) + b"\0")
+                digest.update(hashlib.sha256(path.read_bytes()).digest())
     exclude = ROOT / ".git/info/exclude"
     if exclude.is_file():
         digest.update(exclude.read_bytes())

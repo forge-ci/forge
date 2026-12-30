@@ -24,6 +24,7 @@ def test_issue_41_lint_reuse(tmp_path: Path, ci: str) -> None:
     shutil.copy(ROOT / config.name, config)
     source = scripts / "example.py"
     source.write_text("value = 1\n")
+    (repo / "imports.py").write_text("import assets\nimport pytest\n\nprint(assets, pytest)\n")
     runner = tmp_path / "runner"
     runner.mkdir()
     env = dict(os.environ, CI=ci, RUNNER_TEMP=str(runner))
@@ -47,6 +48,13 @@ def test_issue_41_lint_reuse(tmp_path: Path, ci: str) -> None:
     warm = run()
     assert "cache hit" in warm and "$ soldr lint" not in warm
     assert "pyrighter --baselinemode lock" in warm
+    # Ruff groups assets with third-party imports until a local directory exists.
+    assets = repo / "assets"
+    assets.mkdir()
+    (assets / "README.md").write_text("No Python sources here.")
+    changed = run(failure=True)
+    assert "$ soldr lint" in changed and "I001" in changed
+    assets.rename(tmp_path / "assets")
     assert "$ soldr lint" in run("--no-cache")
     config.write_text(config.read_text().replace("E4", "E401"))
     assert "$ soldr lint" in run()
@@ -79,11 +87,18 @@ def test_issue_41_tool_identity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         path = tools / name
         path.write_bytes(b"version1")
         path.chmod(0o755)
+    # The second default Ruff source root is src/. A directory alone counts.
+    src = tmp_path / "src"
+    src.mkdir()
+    before = lint._fingerprint()
+    (src / "assets").mkdir()
     original = lint._fingerprint()
-    assert original
+    assert before and original and before != original
     (tools / "soldr").write_bytes(b"version2")
     assert lint._fingerprint() != original
     monkeypatch.setenv("RUNNER_TEMP", str(tmp_path / ".cache"))
     assert lint._marker() is None
+    (tmp_path / "ruff.toml").write_text('src = ["../external"]')
+    assert lint._fingerprint() is None
     (tmp_path / "ruff.toml").write_text('extend-include = ["*.custom"]')
     assert lint._fingerprint() is None
