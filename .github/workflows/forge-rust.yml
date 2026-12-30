@@ -94,6 +94,8 @@ jobs:
         with:
           toolchain: ${{ inputs.rust_toolchain }}
           targets: ${{ matrix.target }}
+      - uses: forge-ci/setup-soldr@v0
+        if: matrix.container == ''
       - name: Install musl linker
         if: matrix.libc == 'musl'
         shell: bash
@@ -104,8 +106,8 @@ jobs:
         working-directory: source
         run: |
           set -euo pipefail
-          rustc --version | tee "${GITHUB_WORKSPACE}/rustc-version.txt"
-          cargo build --locked --release --target "${{ matrix.target }}" --bin "${{ inputs.binary }}"
+          soldr rustc --version | tee "${GITHUB_WORKSPACE}/rustc-version.txt"
+          soldr cargo build --locked --release --target "${{ matrix.target }}" --bin "${{ inputs.binary }}"
           mkdir -p "${GITHUB_WORKSPACE}/package"
           cp "target/${{ matrix.target }}/release/${{ inputs.binary }}${{ matrix.exe_suffix }}" "${GITHUB_WORKSPACE}/package/${{ inputs.binary }}${{ matrix.exe_suffix }}"
       # Linux -gnu lanes compile inside manylinux2014 (glibc 2.17) so the
@@ -126,15 +128,17 @@ jobs:
             -e RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN}" \
             "${{ matrix.container }}" \
             bash -euo pipefail -c '
+              export PATH="/opt/python/cp312-cp312/bin:$PATH"
+              python -m pip install soldr==0.9.70
               curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs \
                 | sh -s -- -y --profile minimal --default-toolchain "${RUSTUP_TOOLCHAIN}" --target "${{ matrix.target }}"
               . "$CARGO_HOME/env"
-              rustc --version | tee /work/rustc-version.txt
+              soldr rustc --version | tee /work/rustc-version.txt
               # The checkout is owned by the runner uid, not container root;
               # without this, build scripts that query git (cargo-binstall)
               # fail with "not within a suitable git worktree".
               git config --global --add safe.directory "*"
-              cargo build --locked --release --target "${{ matrix.target }}" --bin "${{ inputs.binary }}"
+              soldr cargo build --locked --release --target "${{ matrix.target }}" --bin "${{ inputs.binary }}"
               cp "target/${{ matrix.target }}/release/${{ inputs.binary }}" /work/package/${{ inputs.binary }}
             '
           sudo chown "$(id -u):$(id -g)" "package/${{ inputs.binary }}"
