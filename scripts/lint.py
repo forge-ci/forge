@@ -46,20 +46,26 @@ def _raise_walk_error(error: OSError) -> None:
     raise error
 
 
-def parse_custom_discovery(path: Path) -> bool:
-    # Custom includes can select arbitrary extensions, exclude can re-enable
-    # generated trees, and extend or src can refer outside the checkout.
+def parse_known_discovery(config: Path) -> bool:
+    # Only reuse under Forge's self-contained Ruff settings. Unknown keys
+    # could introduce external inputs (e.g. src or extend) or change scope.
     try:
-        with path.open("rb") as stream:
-            config = tomllib.load(stream)
-        if path.name == "pyproject.toml":
-            config = config.get("tool", {}).get("ruff", {})
-        return bool({"include", "extend-include", "exclude", "extend", "src"} & config.keys())
-    except (ValueError, AttributeError):
-        return True
+        with config.open("rb") as stream:
+            ruff = tomllib.load(stream)["tool"]["ruff"]
+        return (
+            ruff["respect-gitignore"] is False
+            and ruff.keys() <= {"respect-gitignore", "line-length", "target-version", "lint"}
+            and ruff["lint"].keys() <= {"select"}
+        )
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return False
 
 
 def _fingerprint() -> str | None:
+    config = ROOT / "pyproject.toml"
+    if config.is_symlink() or not config.is_file() or not parse_known_discovery(config):
+        return None
+
     # Soldr pins Ruff and invokes it via uv. Include the actual executables
     # so even in-place upgrades with unchanged version strings invalidate.
     digest = hashlib.sha256()
@@ -71,37 +77,28 @@ def _fingerprint() -> str | None:
         with Path(executable).open("rb") as stream:
             digest.update(os.fsencode(executable) + b"\0" + hashlib.file_digest(stream, "sha256").digest())
 
-    # Ruff walks untracked files too. Hash contents, including nested config,
-    # ignore rules, notebooks and stubs, even on same-size/mtime rewrites.
+    # Hash the entire working tree, including ignored and generated files.
+    # Ruff can read literal .py/.pyi names and sources under __pycache__.
+    # Even empty directories affect first-party import classification.
     for directory, dirs, files in os.walk(ROOT, onerror=_raise_walk_error):
         root = Path(directory)
-        # I001 uses directory existence under the project and src roots to
-        # classify first-party imports, even for empty or ignored directories.
+        if root == ROOT and ".git" in dirs:
+            dirs.remove(".git")  # Git metadata is outside Ruff's default scope.
         dirs.sort()
         for name in dirs:
             path = root / name
             if path.is_symlink():
                 return None
             digest.update(b"D" + os.fsencode(path.relative_to(ROOT)) + b"\0")
-        dirs[:] = [
-            name for name in dirs if name not in {".git", "__pycache__", ".ruff_cache", ".pytest_cache", ".venv"}
-        ]
         for name in sorted(files):
             path = root / name
-            if path.is_symlink():
+            if path.is_symlink() or not path.is_file():
                 return None
-            if name in {"pyproject.toml", "ruff.toml", ".ruff.toml"} and parse_custom_discovery(path):
+            if path != config and name.lower() in {"pyproject.toml", "ruff.toml", ".ruff.toml"}:
                 return None
-            if path.suffix.lower() in {".py", ".pyi", ".ipynb", ".toml", ".json", ".lock"} or name in {
-                ".gitignore",
-                ".ignore",
-                ".git",
-            }:
-                digest.update(b"F" + os.fsencode(path.relative_to(ROOT)) + b"\0")
-                digest.update(hashlib.sha256(path.read_bytes()).digest())
-    exclude = ROOT / ".git/info/exclude"
-    if exclude.is_file():
-        digest.update(exclude.read_bytes())
+            digest.update(b"F" + os.fsencode(path.relative_to(ROOT)) + b"\0")
+            with path.open("rb") as stream:
+                digest.update(hashlib.file_digest(stream, "sha256").digest())
     return digest.hexdigest()
 
 
