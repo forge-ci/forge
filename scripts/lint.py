@@ -46,7 +46,7 @@ def _raise_walk_error(error: OSError) -> None:
     raise error
 
 
-def _custom_discovery(path: Path) -> bool:
+def parse_custom_discovery(path: Path) -> bool:
     # Custom includes can select arbitrary extensions, exclude can re-enable
     # generated trees and extend can refer to config outside the checkout.
     try:
@@ -82,7 +82,7 @@ def _fingerprint() -> str | None:
             path = root / name
             if path.is_symlink():
                 return None
-            if name in {"pyproject.toml", "ruff.toml", ".ruff.toml"} and _custom_discovery(path):
+            if name in {"pyproject.toml", "ruff.toml", ".ruff.toml"} and parse_custom_discovery(path):
                 return None
             if path.suffix.lower() in {".py", ".pyi", ".ipynb", ".toml", ".json", ".lock"} or name in {
                 ".gitignore",
