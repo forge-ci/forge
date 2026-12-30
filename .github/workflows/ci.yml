@@ -39,3 +39,74 @@ jobs:
 
       - name: pytest
         run: uv run --no-project --python "${{ matrix.python }}" --with pytest --with pyyaml pytest -q -rP tests/
+
+  locked-probe:
+    runs-on: ubuntu-24.04
+    env:
+      RUSTUP_TOOLCHAIN: "1.98.1"
+    strategy:
+      matrix:
+        target: [x86_64-unknown-linux-gnu]
+        container: [""]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare locked project
+        run: |
+          mkdir -p source/src
+          cat > source/Cargo.toml <<'TOML'
+          [package]
+          name="forge-probe"
+          version="0.1.0"
+          edition="2021"
+          [dependencies]
+          itoa="=1.0.15"
+          TOML
+          cat > source/Cargo.lock <<'LOCK'
+          version = 4
+
+          [[package]]
+          name = "forge-probe"
+          version = "0.1.0"
+          dependencies = ["itoa"]
+
+          [[package]]
+          name = "itoa"
+          version = "1.0.15"
+          source = "registry+https://github.com/rust-lang/crates.io-index"
+          checksum = "4a5f13b858c8d314ee3e8f639011f7ccefe71f97f96e50151fb991f267928e2c"
+          LOCK
+          echo 'pub fn value() -> u32 { 41 }' > source/src/lib.rs
+          echo 'fn main() { println!("{}", itoa::Buffer::new().format(forge_probe::value())); }' > source/src/main.rs
+          sha256sum source/Cargo.lock
+      - uses: forge-ci/setup-soldr@5ec869715f2363846d7b35e6ed4340f6cb4caa5d # v0
+        if: matrix.container == ''
+        with:
+          toolchain: 1.98.1
+          lockfile: source/Cargo.lock
+          target-dir: source/target
+          scope: forge-probe-${{ matrix.target }}
+          cache-key-suffix: forge-probe-${{ matrix.target }}
+      # Provision the target in the Rustup home selected by setup-soldr.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+        if: matrix.container == ''
+        with:
+          toolchain: 1.98.1
+          targets: ${{ matrix.target }}
+      - name: Rebuild without any prior target artifacts
+        working-directory: source
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/source/target
+        run: |
+          set -euo pipefail
+          echo "build mode $SOLDR_BUILD_CACHE_MODE"
+          test "$SOLDR_BUILD_CACHE_MODE" != off
+          soldr rustc --version
+          for phase in cold warm changed; do
+            if [ "$phase" = changed ]; then
+              echo 'pub fn value() -> u32 { 42 }' > src/lib.rs
+            fi
+            echo "phase=$phase"
+            soldr cargo build --locked --release --target "${{ matrix.target }}" --bin forge-probe
+            target/${{ matrix.target }}/release/forge-probe
+            mv target "$RUNNER_TEMP/$phase"
+          done

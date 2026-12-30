@@ -89,10 +89,39 @@ jobs:
           repository: ${{ inputs.source_repo }}
           ref: ${{ inputs.source_ref }}
           path: source
+          persist-credentials: false
+      - name: Verify native cache inputs
+        if: matrix.container == ''
+        shell: bash
+        env:
+          SOURCE_REF: ${{ inputs.source_ref }}
+          SOURCE_REPO: ${{ inputs.source_repo }}
+          TOOL: ${{ inputs.tool }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import os, sys
+          sys.path.insert(0, "scripts")
+          from rust_smoke import load_managed_tools
+          pin = load_managed_tools().get(os.environ["TOOL"])
+          if pin and (pin.source, pin.source_ref) != (os.environ["SOURCE_REPO"], os.environ["SOURCE_REF"]):
+              sys.exit("Source does not match the registered producer")
+          PYTHON
+          test ! -L source
+          test "$(git -C source rev-parse HEAD)" = "$SOURCE_REF"
+          test -f source/Cargo.lock && test ! -L source/Cargo.lock || exit 1
+          git -C source ls-tree HEAD -- Cargo.lock | grep -E '^100(644|755) blob '
+          git -C source diff --exit-code HEAD -- Cargo.lock
+          test ! -e source/target
+          test ! -L source/target
       - uses: forge-ci/setup-soldr@5ec869715f2363846d7b35e6ed4340f6cb4caa5d # v0
         if: matrix.container == ''
         with:
           toolchain: ${{ inputs.rust_toolchain }}
+          lockfile: source/Cargo.lock
+          target-dir: source/target
+          scope: forge-${{ inputs.source_ref }}-${{ matrix.target }}
+          cache-key-suffix: forge-${{ inputs.source_ref }}-${{ matrix.target }}
       # Provision the target in the Rustup home selected by setup-soldr.
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         if: matrix.container == ''
@@ -107,6 +136,8 @@ jobs:
         if: matrix.container == ''
         shell: bash
         working-directory: source
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/source/target
         run: |
           set -euo pipefail
           soldr rustc --version | tee "${GITHUB_WORKSPACE}/rustc-version.txt"

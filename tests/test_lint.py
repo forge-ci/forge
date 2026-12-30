@@ -92,6 +92,8 @@ def test_issue_41_producers() -> None:
     target = next(step for step in steps if step.get("uses", "").startswith("dtolnay/rust-toolchain@"))
     native = next(step for step in steps if step.get("working-directory") == "source")
     assert setup["with"]["toolchain"] == target["with"]["toolchain"] == pin
+    assert setup["with"]["lockfile"] == "source/Cargo.lock"
+    assert setup["with"]["target-dir"] == "source/target"
     assert target["with"]["targets"] == "${{ matrix.target }}"
     assert setup["if"] == target["if"] == native["if"] == "matrix.container == ''"
     assert steps.index(setup) < steps.index(target) < steps.index(native)
