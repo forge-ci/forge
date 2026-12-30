@@ -22,6 +22,12 @@ def test_issue_41_lint_reuse(tmp_path: Path, ci: str) -> None:
         shutil.copy(ROOT / "scripts" / name, scripts)
     config = repo / "pyproject.toml"
     shutil.copy(ROOT / config.name, config)
+    discovery = repo / "__pycache__"
+    discovery.mkdir()
+    (repo / ".gitignore").write_text("__pycache__/\n")
+    candidates = [repo / ".py", repo / ".pyi", discovery / "hidden.py"]
+    for candidate in candidates:
+        candidate.write_text("value = 1\n")
     source = scripts / "example.py"
     source.write_text("value = 1\n")
     (repo / "imports.py").write_text("import assets\nimport pytest\n\nprint(assets, pytest)\n")
@@ -48,6 +54,11 @@ def test_issue_41_lint_reuse(tmp_path: Path, ci: str) -> None:
     warm = run()
     assert "cache hit" in warm and "$ soldr lint" not in warm
     assert "pyrighter --baselinemode lock" in warm
+    for candidate in candidates:
+        candidate.write_text("value = x\n")
+        changed = run(failure=True)
+        assert "$ soldr lint" in changed and "F821" in changed and candidate.name in changed
+        candidate.write_text("value = 1\n")
     # Ruff groups assets with third-party imports until a local directory exists.
     assets = repo / "assets"
     assets.mkdir()
@@ -56,7 +67,7 @@ def test_issue_41_lint_reuse(tmp_path: Path, ci: str) -> None:
     assert "$ soldr lint" in changed and "I001" in changed
     assets.rename(tmp_path / "assets")
     assert "$ soldr lint" in run("--no-cache")
-    config.write_text(config.read_text().replace("E4", "E401"))
+    config.write_text(config.read_text() + "\n# Configuration edit\n")
     assert "$ soldr lint" in run()
     # Copy genuine successful state into the checkout, then start a fresh job.
     shutil.copytree(runner, repo / ".cache")
@@ -79,7 +90,11 @@ def test_issue_41_producers() -> None:
 def test_issue_41_tool_identity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import lint
 
-    monkeypatch.setattr(lint, "ROOT", tmp_path)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(lint, "ROOT", repo)
+    config = repo / "pyproject.toml"
+    shutil.copy(ROOT / config.name, config)
     tools = tmp_path / "tools"
     tools.mkdir()
     monkeypatch.setenv("PATH", str(tools))
@@ -88,7 +103,7 @@ def test_issue_41_tool_identity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         path.write_bytes(b"version1")
         path.chmod(0o755)
     # The second default Ruff source root is src/. A directory alone counts.
-    src = tmp_path / "src"
+    src = repo / "src"
     src.mkdir()
     before = lint._fingerprint()
     (src / "assets").mkdir()
@@ -96,9 +111,17 @@ def test_issue_41_tool_identity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert before and original and before != original
     (tools / "soldr").write_bytes(b"version2")
     assert lint._fingerprint() != original
-    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path / ".cache"))
+    monkeypatch.setenv("RUNNER_TEMP", str(repo / ".cache"))
     assert lint._marker() is None
-    (tmp_path / "ruff.toml").write_text('src = ["../external"]')
+    settings = config.read_text()
+    config.write_text(settings.replace("respect-gitignore = false", "respect-gitignore = true"))
     assert lint._fingerprint() is None
-    (tmp_path / "ruff.toml").write_text('extend-include = ["*.custom"]')
+    for option in ('src = ["../external"]', 'extend-include = ["*.custom"]'):
+        config.write_text(settings.replace("[tool.ruff]", "[tool.ruff]\n" + option))
+        assert lint._fingerprint() is None
+    config.write_text(settings.replace('"E4"', '"EXE"'))
+    assert lint._fingerprint() is None
+    config.write_text(settings)
+    assert lint._fingerprint()
+    (src / ".ruff.toml").write_text("line-length = 90")
     assert lint._fingerprint() is None

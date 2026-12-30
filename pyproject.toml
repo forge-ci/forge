@@ -9,6 +9,8 @@ dependencies = ["pyyaml>=6"]
 dev = ["pytest>=8", "pyyaml>=6"]
 
 [tool.ruff]
+# Keep discovery independent of runner and user Git ignore rules.
+respect-gitignore = false
 line-length = 120
 target-version = "py312"
 
