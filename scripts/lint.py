@@ -63,6 +63,18 @@ def parse_known_discovery(config: Path) -> bool:
 
 
 def _fingerprint() -> str | None:
+    # Soldr can lint a parent Git workspace or take Python paths from a
+    # Cargo manifest even above the Git root. Neither scope is hashed here.
+    git = ROOT / ".git"
+    if git.is_symlink() or not (git.is_dir() or git.is_file()):
+        return None
+    for directory in (ROOT, *ROOT.parents):
+        try:
+            (directory / "Cargo.toml").lstat()
+        except FileNotFoundError:
+            continue
+        return None
+
     config = ROOT / "pyproject.toml"
     if config.is_symlink() or not config.is_file() or not parse_known_discovery(config):
         return None

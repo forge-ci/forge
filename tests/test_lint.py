@@ -17,6 +17,7 @@ def test_issue_41_lint_reuse(tmp_path: Path, ci: str) -> None:
     repo = tmp_path / "repo"
     scripts = repo / "scripts"
     scripts.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
     (repo / "tests").mkdir()
     shutil.copytree(ROOT / ".pyrighter", repo / ".pyrighter")
     for name in ("lint.py", "_env.py"):
@@ -55,6 +56,28 @@ def test_issue_41_lint_reuse(tmp_path: Path, ci: str) -> None:
     warm = run()
     assert "cache hit" in warm and "$ soldr lint" not in warm
     assert "pyrighter --baselinemode lock" in warm
+
+    # Soldr discovers Cargo.toml above the checkout. A manifest change can
+    # redirect its Ruff checks, then just the external file can change.
+    external = tmp_path / "external"
+    external.mkdir()
+    outside = external / "outside.py"
+    outside.write_text("value = x\n")
+    manifest = tmp_path / "Cargo.toml"
+    manifest.write_text('[workspace]\n[workspace.metadata.soldr.lint.python]\npaths = ["../external"]\n')
+
+    def check_external_failure() -> None:
+        for args in (("--no-cache",), ()):
+            result = run(*args, failure=True)
+            assert "outside.py" in result and "F821" in result
+
+    check_external_failure()
+    outside.write_text("value = 1\n")
+    assert "$ soldr lint" in run()
+    outside.write_text("value = y\n")
+    check_external_failure()
+    manifest.rename(tmp_path / "inactive.toml")
+
     for candidate in candidates:
         candidate.write_text("value = x\n")
         changed = run(failure=True)
@@ -129,6 +152,14 @@ def test_issue_41_tool_identity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         path = tools / name
         path.write_bytes(b"version1")
         path.chmod(0o755)
+    assert lint._fingerprint() is None  # No checkout boundary.
+    (repo / ".git").mkdir()
+    manifest = repo / "Cargo.toml"
+    manifest.write_text("[workspace]\n")
+    assert lint._fingerprint() is None
+    manifest.rename(tmp_path / "Cargo.toml")
+    assert lint._fingerprint() is None
+    (tmp_path / "Cargo.toml").rename(tmp_path / "inactive.toml")
     # The second default Ruff source root is src/. A directory alone counts.
     src = repo / "src"
     src.mkdir()
