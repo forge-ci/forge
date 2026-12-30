@@ -67,7 +67,7 @@ def test_issue_41_lint_reuse(tmp_path: Path, ci: str) -> None:
     assert "$ soldr lint" in changed and "I001" in changed
     assets.rename(tmp_path / "assets")
     assert "$ soldr lint" in run("--no-cache")
-    config.write_text(config.read_text().replace("E4", "E401"))
+    config.write_text(config.read_text() + "\n# Configuration edit\n")
     assert "$ soldr lint" in run()
     # Copy genuine successful state into the checkout, then start a fresh job.
     shutil.copytree(runner, repo / ".cache")
@@ -119,6 +119,9 @@ def test_issue_41_tool_identity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     for option in ('src = ["../external"]', 'extend-include = ["*.custom"]'):
         config.write_text(settings.replace("[tool.ruff]", "[tool.ruff]\n" + option))
         assert lint._fingerprint() is None
+    config.write_text(settings.replace('"E4"', '"EXE"'))
+    assert lint._fingerprint() is None
     config.write_text(settings)
+    assert lint._fingerprint()
     (src / ".ruff.toml").write_text("line-length = 90")
     assert lint._fingerprint() is None

@@ -55,7 +55,8 @@ def parse_known_discovery(config: Path) -> bool:
         return (
             ruff["respect-gitignore"] is False
             and ruff.keys() <= {"respect-gitignore", "line-length", "target-version", "lint"}
-            and ruff["lint"].keys() <= {"select"}
+            # Other rules can depend on metadata such as executable bits (EXE002).
+            and ruff["lint"] == {"select": ["E4", "E7", "E9", "F", "I"]}
         )
     except (ValueError, KeyError, TypeError, AttributeError):
         return False
