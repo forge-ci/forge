@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -83,6 +84,20 @@ def test_issue_41_lint_reuse(tmp_path: Path, ci: str) -> None:
 
 def test_issue_41_producers() -> None:
     workflow = (ROOT / ".github/workflows/forge-rust.yml").read_text()
+    build = yaml.safe_load(workflow)["jobs"]["build"]
+    steps = build["steps"]
+    pin = "${{ inputs.rust_toolchain }}"
+    assert build["env"]["RUSTUP_TOOLCHAIN"] == pin
+    setup = next(step for step in steps if step.get("uses", "").startswith("forge-ci/setup-soldr@"))
+    target = next(step for step in steps if step.get("uses", "").startswith("dtolnay/rust-toolchain@"))
+    native = next(step for step in steps if step.get("working-directory") == "source")
+    assert setup["with"]["toolchain"] == target["with"]["toolchain"] == pin
+    assert target["with"]["targets"] == "${{ matrix.target }}"
+    assert setup["if"] == target["if"] == native["if"] == "matrix.container == ''"
+    assert steps.index(setup) < steps.index(target) < steps.index(native)
+    commands = native["run"]
+    verify = f'rust_toolchain.py verify --toolchain "{pin}"'
+    assert commands.index("soldr rustc --version") < commands.index(verify) < commands.index("soldr cargo build")
     assert workflow.count("soldr cargo build --locked --release") == 2
     assert workflow.count("soldr rustc --version") == 2
 
