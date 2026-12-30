@@ -152,16 +152,6 @@
                 }
             }
         ],
-        "./scripts/lint.py": [
-            {
-                "code": "reportSysPathMutation",
-                "range": {
-                    "startColumn": 4,
-                    "endColumn": 36,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./scripts/master_pull.py": [
             {
                 "code": "reportSysPathMutation",

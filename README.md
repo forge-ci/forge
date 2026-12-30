@@ -50,7 +50,7 @@ the host because its Node 20 runtime cannot start under glibc 2.17.
 `zackees/soldr`'s `rust-toolchain.toml`). It must be an exact `X.Y.Z` release;
 `scripts/rust_toolchain.py` rejects floating channels. The build exports
 `RUSTUP_TOOLCHAIN` so a `rust-toolchain.toml` in the source repository cannot
-override it, captures `rustc --version`, and refuses to write the manifest
+override it, captures `soldr rustc --version`, and refuses to write the manifest
 unless the compiler matches. The manifest records `rust_toolchain` and
 `rustc_version`. Bump the default in the workflow and in
 `scripts/rust_toolchain.py` together (a test keeps them in lockstep).

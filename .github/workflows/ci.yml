@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Set up soldr
-        uses: forge-ci/setup-soldr@v0
+        uses: forge-ci/setup-soldr@5ec869715f2363846d7b35e6ed4340f6cb4caa5d # v0
 
       - name: Set up uv
         uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
@@ -35,9 +35,7 @@ jobs:
       # `soldr lint python --check` runs ruff format and ruff check; pyrighter
       # v0.4.0 runs type checking with the locked baseline.
       - name: Lint (soldr lint + pyrighter)
-        run: |
-          soldr lint python --check --only "python: ruff format" --only "python: ruff check"
-          uv run --no-project --python "${{ matrix.python }}" --with https://github.com/forge-ci/pyrighter/releases/download/v0.4.0/pyrighter-0.4.0-py3-none-any.whl --with pyyaml --with pytest pyrighter --baselinemode lock --threads
+        run: python3 scripts/lint.py
 
       - name: pytest
-        run: uv run --no-project --python "${{ matrix.python }}" --with pytest --with pyyaml pytest -q tests/
+        run: uv run --no-project --python "${{ matrix.python }}" --with pytest --with pyyaml pytest -q -rP tests/
