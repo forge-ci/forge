@@ -94,7 +94,7 @@ jobs:
         with:
           toolchain: ${{ inputs.rust_toolchain }}
       # Provision the target in the Rustup home selected by setup-soldr.
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         if: matrix.container == ''
         with:
           toolchain: ${{ inputs.rust_toolchain }}
