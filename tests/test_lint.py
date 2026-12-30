@@ -85,3 +85,5 @@ def test_issue_41_tool_identity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert lint._fingerprint() != original
     monkeypatch.setenv("RUNNER_TEMP", str(tmp_path / ".cache"))
     assert lint._marker() is None
+    (tmp_path / "ruff.toml").write_text('extend-include = ["*.custom"]')
+    assert lint._fingerprint() is None

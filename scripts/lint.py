@@ -11,6 +11,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import tomllib
 from pathlib import Path
 
 import _env
@@ -45,6 +46,19 @@ def _raise_walk_error(error: OSError) -> None:
     raise error
 
 
+def _custom_discovery(path: Path) -> bool:
+    # Custom includes can select arbitrary extensions, exclude can re-enable
+    # generated trees and extend can refer to config outside the checkout.
+    try:
+        with path.open("rb") as stream:
+            config = tomllib.load(stream)
+        if path.name == "pyproject.toml":
+            config = config.get("tool", {}).get("ruff", {})
+        return bool({"include", "extend-include", "exclude", "extend"} & config.keys())
+    except (ValueError, AttributeError):
+        return True
+
+
 def _fingerprint() -> str | None:
     # Soldr pins Ruff and invokes it via uv. Include the actual executables
     # so even in-place upgrades with unchanged version strings invalidate.
@@ -67,6 +81,8 @@ def _fingerprint() -> str | None:
         for name in sorted(files):
             path = root / name
             if path.is_symlink():
+                return None
+            if name in {"pyproject.toml", "ruff.toml", ".ruff.toml"} and _custom_discovery(path):
                 return None
             if path.suffix.lower() in {".py", ".pyi", ".ipynb", ".toml", ".json", ".lock"} or name in {
                 ".gitignore",
