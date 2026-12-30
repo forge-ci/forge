@@ -44,6 +44,13 @@ result with `readelf -V`, failing the job if anything imports a symbol above
 `GLIBC_FLOOR`. Only the compile is containerised: `actions/checkout` runs on
 the host because its Node 20 runtime cannot start under glibc 2.17.
 
+Native jobs require a full commit SHA for `source_ref` and a committed,
+unmodified regular `Cargo.lock` at the source root. Registered tools must
+match the repository and revision in `rust-tools.json`. Forge rejects a
+pre-existing `source/target` before Soldr setup. The native cache scope
+includes the source revision and target triple. Soldr uses the source
+lockfile for dependency auditing and cache identity.
+
 ### Rust compiler: pinned, never `stable`
 
 `forge-rust.yml` takes a `rust_toolchain` input (default `1.98.1`, tracking

@@ -94,6 +94,16 @@ def test_issue_41_producers() -> None:
     assert setup["with"]["toolchain"] == target["with"]["toolchain"] == pin
     assert setup["with"]["lockfile"] == "source/Cargo.lock"
     assert setup["with"]["target-dir"] == "source/target"
+    assert native["env"]["CARGO_TARGET_DIR"] == "${{ github.workspace }}/source/target"
+    guard = next(step for step in steps if step.get("name") == "Verify native cache inputs")
+    checkout = next(step for step in steps if step.get("with", {}).get("path") == "source")
+    assert steps.index(checkout) < steps.index(guard) < steps.index(setup)
+    assert guard["if"] == setup["if"]
+    assert (
+        setup["with"]["scope"]
+        == setup["with"]["cache-key-suffix"]
+        == "forge-${{ inputs.source_ref }}-${{ matrix.target }}"
+    )
     assert target["with"]["targets"] == "${{ matrix.target }}"
     assert setup["if"] == target["if"] == native["if"] == "matrix.container == ''"
     assert steps.index(setup) < steps.index(target) < steps.index(native)
@@ -142,3 +152,42 @@ def test_issue_41_tool_identity(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert lint._fingerprint()
     (src / ".ruff.toml").write_text("line-length = 90")
     assert lint._fingerprint() is None
+
+
+def test_issue_41_cache_inputs(tmp_path: Path) -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/forge-rust.yml").read_text())
+    steps = workflow["jobs"]["build"]["steps"]
+    check = next(step["run"] for step in steps if step.get("name") == "Verify native cache inputs")
+    (tmp_path / "scripts").symlink_to(ROOT / "scripts", target_is_directory=True)
+    repo = tmp_path / "source"
+    repo.mkdir()
+
+    def git(*args: str) -> str:
+        return subprocess.check_output(["git", *args], cwd=repo, encoding="utf-8").strip()
+
+    git("init", "-q")
+    lock = repo / "Cargo.lock"
+    lock.write_text("version = 4\n")
+    git("add", "Cargo.lock")
+    git("-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture")
+    ref = git("rev-parse", "HEAD")
+
+    def accepted(tool: str = "fixture", revision: str = ref) -> bool:
+        env = dict(os.environ, SOURCE_REPO="example/fixture", SOURCE_REF=revision, TOOL=tool)
+        return subprocess.run(["bash", "-c", check], env=env, cwd=tmp_path, check=False).returncode == 0
+
+    assert accepted()
+    assert not accepted("cargo-chef")
+    assert not accepted(revision="0" * 40)
+    lock.write_text("version = 3\n")
+    assert not accepted()
+    lock.write_text("version = 4\n")
+    target = repo / "target"
+    target.mkdir()
+    assert not accepted()
+    target.rename(tmp_path / "outside")
+    assert accepted()
+    lock.rename(tmp_path / "Cargo.lock")
+    assert not accepted()
+    lock.symlink_to(tmp_path / "Cargo.lock")
+    assert not accepted()

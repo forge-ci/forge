@@ -58,10 +58,11 @@ jobs:
       - uses: actions/checkout@v4
       - id: matrix
         env:
+          SOURCE_REF: ${{ inputs.source_ref }}
           ENABLED: >-
             ${{ inputs.linux_x64 && 'linux-x64-gnu,' || '' }}${{ inputs.linux_arm64 && 'linux-arm64-gnu,' || '' }}${{ inputs.linux_x64_musl && 'linux-x64-musl,' || '' }}${{ inputs.linux_arm64_musl && 'linux-arm64-musl,' || '' }}${{ inputs.macos_x64 && 'macos-x64,' || '' }}${{ inputs.macos_arm64 && 'macos-arm64,' || '' }}${{ inputs.windows_x64 && 'windows-x64-msvc,' || '' }}${{ inputs.windows_arm64 && 'windows-arm64-msvc,' || '' }}
         run: |
-          test "${{ inputs.source_ref }}" != latest
+          test "$SOURCE_REF" != latest
           test "${{ inputs.version }}" != latest
           test -n "${{ inputs.binary }}"
           python3 scripts/rust_toolchain.py check "${{ inputs.rust_toolchain }}"
@@ -84,6 +85,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: ${{ inputs.source_repo }}
@@ -109,9 +112,10 @@ jobs:
           PYTHON
           test ! -L source
           test "$(git -C source rev-parse HEAD)" = "$SOURCE_REF"
-          test -f source/Cargo.lock && test ! -L source/Cargo.lock || exit 1
+          test -f source/Cargo.lock
+          test ! -L source/Cargo.lock
           git -C source ls-tree HEAD -- Cargo.lock | grep -E '^100(644|755) blob '
-          git -C source diff --exit-code HEAD -- Cargo.lock
+          git -C source diff --quiet HEAD -- Cargo.lock
           test ! -e source/target
           test ! -L source/target
       - uses: forge-ci/setup-soldr@5ec869715f2363846d7b35e6ed4340f6cb4caa5d # v0
